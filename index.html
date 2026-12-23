@@ -31,10 +31,29 @@
 <input type="text" id="url" readonly>
 <p><button id="copy">Copy link</button><button id="newlink">Make a new link</button></p>
 <h3>Preview</h3>
+<p>Shows sample text when nobody is speaking. The sample never appears on your screen.</p>
 <iframe id="preview" title="Preview"></iframe>
 <h3>Word fixes</h3>
 <p>One per line, for example: <code>pro presenter =&gt; ProPresenter</code></p>
 <textarea id="fixes" rows="5"></textarea>
+<h2>Add to ProPresenter as a Prop</h2>
+<p>Menu names can differ slightly between ProPresenter versions. These steps are for ProPresenter 7 or later.</p>
+<ol>
+  <li>Press <b>Copy link</b> under "Screen link for ProPresenter" above. If ProPresenter is on another computer, send the link to it.</li>
+  <li>In ProPresenter, open <b>Props</b> and click <b>+</b> to create a new Prop. Name it "Captions".</li>
+  <li>Right-click the Prop and choose <b>Edit</b>.</li>
+  <li>Click <b>+</b> and add a <b>Web</b> object. If there is no Web option, add a rectangle shape and set its fill to <b>Web</b>.</li>
+  <li>Paste the screen link into the <b>URL</b> field.</li>
+  <li>Drag the corners so the box covers the whole slide. Choose top or bottom on this page, not by moving the box.</li>
+  <li>Close the editor and click the Prop to show it. Click it again, or clear Props, to remove it.</li>
+  <li>Press <b>Send test text</b> here to check it appears on screen.</li>
+</ol>
+<h3>If it doesn't look right</h3>
+<ul>
+  <li><b>Nothing appears:</b> check "Screen connection" says Connected and captions aren't hidden, then turn the Prop off and on.</li>
+  <li><b>White or solid background:</b> paste the link again with <code>?bg=black</code> just before the <code>#</code>, and make the box a strip at the top or bottom. The box then decides the position.</li>
+  <li><b>Made a new link:</b> replace the URL in the Prop.</li>
+</ul>
 <script src="relay.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
@@ -178,7 +197,7 @@ function newSecret() {
 var secret = load('secret');
 if (!secret) { secret = newSecret(); save('secret', secret); }
 $('url').value = new URL('display.html', location.href).href + '#k=' + secret;
-$('preview').src = 'display.html?bg=black#k=' + secret;
+$('preview').src = 'display.html?bg=%23456&sample=1#k=' + secret;
 openRelay(secret, null, function (ok) { $('link').textContent = ok ? 'Connected' : 'Disconnected. Retrying.'; })
   .then(function (r) { relay = r; setInterval(send, 3000); setInterval(expire, 250); });
 

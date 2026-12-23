@@ -19,6 +19,8 @@ accounts, no API keys, nothing to install.
 3. In ProPresenter, create a Prop with a full-screen shape, set its fill to a
    website, and paste the link.
 
+Full step-by-step instructions are at the bottom of the operator page.
+
 Keep the operator page open and visible (not minimised) during the service.
 
 ## Text settings

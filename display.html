@@ -44,6 +44,12 @@ function show(s){
     if (hold) timer = setTimeout(function(){ box.dataset.faded = '1'; hide(); }, hold * 1000);
   }
   box.style.opacity = s.visible && s.text && !box.dataset.faded ? 1 : 0;
+  // Preview only: show sample text in silence, so setting changes can be seen.
+  if (q.get('sample') && (!s.text || box.dataset.faded)) {
+    text.textContent = 'This is sample text. Your captions will look like this.';
+    last = '';
+    box.style.opacity = 1;
+  }
 }
 var secret = new URLSearchParams(location.hash.slice(1)).get('k');
 if (secret) openRelay(secret, show, function(ok){ if (!ok) hide(); });
