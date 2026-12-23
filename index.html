@@ -7,8 +7,9 @@
   button.on{background:#a33}
   iframe{width:100%;aspect-ratio:16/9;border:1px solid #555;background:#000}
   #status,#link{color:#8d8}
+  .chip{display:inline-block;vertical-align:middle;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid #555;background:#2a2e37;color:#bbb}
 </style></head><body>
-<h1>Live captions</h1>
+<h1>Live captions <span class="chip">v0.1.4</span></h1>
 <p>Microphone: <span id="status">Stopped</span><br>Screen connection: <span id="link">Connecting</span></p>
 <p><button id="start">Start listening</button><button id="visible">Hide captions</button><button id="clear">Clear</button><button id="demo">Send test text</button></p>
 <p><label>Audio input<br><select id="device"><option value="">Computer's default</option></select></label></p>
@@ -22,6 +23,7 @@
 <p><label>Text timeout (clears after this much silence)<br><select id="hold">
   <option value="3">3 seconds</option><option value="6" selected>6 seconds</option><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="0">Never</option>
 </select></label></p>
+<p><label>Alignment<br><select id="align"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></label></p>
 <p><label>Capitals<br><select id="casing">
   <option value="sentence">Sentence case</option><option value="heard">As the browser hears it</option><option value="upper">ALL CAPITALS</option><option value="lower">all lower case</option><option value="title">Capitalise Every Word</option>
 </select></label></p>
@@ -100,7 +102,7 @@ function send() {
   if (raw !== shownRaw) { shownRaw = raw; changedAt = Date.now(); }
   if (relay) relay.send({ time: Date.now(), visible: visible, 
     size: +$('size').value, font: $('font').value, hold: +$('hold').value,
-    bar: $('bar').checked, position: $('position').value,
+    bar: $('bar').checked, align: $('align').value, position: $('position').value,
     text: fix(finals.map(function (t) { return recase(t, true); })
       .concat(partial ? recase(partial, false) : []).join(' ')).slice(-600) });
 }
@@ -222,7 +224,7 @@ $('newlink').onclick = function () {
   if (old !== null && id !== 'device') { if (box) el.checked = old === '1'; else el.value = old; }
   el.onchange = function () { save(id, box ? (el.checked ? '1' : '0') : el.value); if (wanted) start(); };
 });
-['size', 'font', 'hold', 'casing', 'bar', 'position'].forEach(function (id) {
+['size', 'font', 'hold', 'casing', 'bar', 'position', 'align'].forEach(function (id) {
   var el = $(id), old = load(id);
   var box = el.type === 'checkbox';
   if (old !== null) { if (box) el.checked = old === '1'; else el.value = old; }

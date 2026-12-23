@@ -32,6 +32,7 @@ function show(s){
   if (!q.get('size') && s.size) setSize(s.size);
   if (!q.get('font') && s.font) text.style.fontFamily = '"' + s.font + '", sans-serif';
   if (s.hold >= 0) hold = s.hold;
+  if (!q.get('align') && s.align) text.style.textAlign = s.align;
   box.style.background = s.bar ? 'rgba(0,0,0,.8)' : 'transparent';
   box.style.top = s.position === 'top' ? '5vh' : 'auto';
   box.style.bottom = s.position === 'top' ? 'auto' : '5vh';
