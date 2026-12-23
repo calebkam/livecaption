@@ -7,7 +7,7 @@
   #text{font-family:Helvetica,Arial,sans-serif;font-weight:700;text-shadow:0 0 .12em #000,0 .06em .12em #000;overflow-wrap:break-word}
 </style></head><body>
 <div id="box"><div id="view"><div id="text"></div></div></div>
-<script src="relay.js"></script>
+<script src="relay.js?v=0.1.5"></script>
 <script>
 // Options go in the address, e.g. display.html?lines=3&size=8&bg=black
 var q = new URLSearchParams(location.search);
@@ -47,7 +47,7 @@ function show(s){
   box.style.opacity = s.visible && s.text && !box.dataset.faded ? 1 : 0;
   // Preview only: show sample text in silence, so setting changes can be seen.
   if (q.get('sample') && (!s.text || box.dataset.faded)) {
-    text.textContent = 'This is sample text. Your captions will look like this.';
+    text.textContent = 'Sample text from screen page v0.1.5.';
     last = '';
     box.style.opacity = 1;
   }
