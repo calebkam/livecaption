@@ -21,8 +21,13 @@ accounts, no API keys, nothing to install.
 
 Keep the operator page open and visible (not minimised) during the service.
 
+## Text settings
+Font size, font, text timeout, capitals, the black bar and top or bottom position are set on the operator page and apply live.
+Text that has left the screen (timeout, Hide or Clear) is deleted and not shown again.
+The font must be installed on the ProPresenter computer.
+
 ## Screen options
-Add before the `#`, for example `display.html?lines=3&size=6&align=center#k=...`
+To override a setting for one screen, add it before the `#`, for example `display.html?lines=3&size=6&align=center#k=...`
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -32,7 +37,7 @@ Add before the `#`, for example `display.html?lines=3&size=6&align=center#k=...`
 | bg | background colour | see-through |
 | align | left, center, right | left |
 | caps | `1` for capitals | off |
-| hold | seconds of silence before fading | 6 |
+| font | installed font name | Helvetica |
 
 ## What to know
 - **Internet is required** on both computers.

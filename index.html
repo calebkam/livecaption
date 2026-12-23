@@ -14,6 +14,19 @@
 <p><label>Audio input<br><select id="device"><option value="">Computer's default</option></select></label></p>
 <p><label>Language<br><select id="lang"><option value="en-AU">English (Australia)</option><option value="en-NZ">English (New Zealand)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option></select></label></p>
 <p><label><input type="checkbox" id="local"> Keep audio on this computer (needs a recent Chrome or Edge; downloads a language pack once)</label></p>
+<h3>Text on screen</h3>
+<p><label>Font size: <output id="sizeOut"></output><br><input type="range" id="size" min="3" max="15" step="0.5" value="7"></label></p>
+<p><label>Font<br><select id="font">
+  <option>Helvetica</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Georgia</option><option>Times New Roman</option><option>Impact</option>
+</select></label></p>
+<p><label>Text timeout (clears after this much silence)<br><select id="hold">
+  <option value="3">3 seconds</option><option value="6" selected>6 seconds</option><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="0">Never</option>
+</select></label></p>
+<p><label>Capitals<br><select id="casing">
+  <option value="sentence">Sentence case</option><option value="heard">As the browser hears it</option><option value="upper">ALL CAPITALS</option><option value="lower">all lower case</option><option value="title">Capitalise Every Word</option>
+</select></label></p>
+<p><label><input type="checkbox" id="bar"> Black bar behind the text</label></p>
+<p><label>Position<br><select id="position"><option value="bottom">Bottom of screen</option><option value="top">Top of screen</option></select></label></p>
 <h3>Screen link for ProPresenter</h3>
 <input type="text" id="url" readonly>
 <p><button id="copy">Copy link</button><button id="newlink">Make a new link</button></p>
@@ -30,6 +43,7 @@ function load(k) { try { return localStorage.getItem(k); } catch (e) { return nu
 function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
 var finals = [], partial = '', visible = true, relay;
+var gone = {}, shownRaw = '', changedAt = 0;   // words and timing for expired text
 var wanted = false, rec = null, track = null, session = 0, retry;
 
 function fix(text) {
@@ -42,8 +56,34 @@ function fix(text) {
   });
   return text;
 }
+// Word fixes run after this, so names keep the capitals you typed there.
+function recase(text, finished) {
+  var mode = $('casing').value;
+  if (mode === 'upper') return text.toUpperCase();
+  if (mode === 'lower') return text.toLowerCase();
+  if (mode === 'title') return text.replace(/(^|\s)(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); });
+  if (mode !== 'sentence') return text;
+  text = text.replace(/(^\s*|[.?!]\s+)(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); })
+    .replace(/(^|\s)i(?=$|\s|['’,.?!])/g, '$1I');
+  return finished && !/[.?!,;:…]$/.test(text) ? text + '.' : text;
+}
+// Once text leaves the screen it is deleted, so it can never come back.
+function forget() {
+  finals = []; partial = '';
+  if (rec && rec.latest) rec.latest.forEach(function (count, i) { gone[i] = count; });
+}
+function expire() {
+  var hold = +$('hold').value;
+  if (hold && shownRaw && Date.now() - changedAt >= hold * 1000) { forget(); send(); }
+}
 function send() {
-  if (relay) relay.send({ time: Date.now(), visible: visible, text: fix(finals.concat(partial || []).join(' ')).slice(-600) });
+  var raw = finals.concat(partial || []).join(' ');
+  if (raw !== shownRaw) { shownRaw = raw; changedAt = Date.now(); }
+  if (relay) relay.send({ time: Date.now(), visible: visible, 
+    size: +$('size').value, font: $('font').value, hold: +$('hold').value,
+    bar: $('bar').checked, position: $('position').value,
+    text: fix(finals.map(function (t) { return recase(t, true); })
+      .concat(partial ? recase(partial, false) : []).join(' ')).slice(-600) });
 }
 function addFinal(text) { if (text.trim()) finals = finals.concat(text.trim()).slice(-8); }
 
@@ -101,14 +141,18 @@ function listen(lang, local) {
   if (!wanted) return;
   var failed = false;
   rec = new SR();
+  gone = {};
+  rec.latest = new Map();   // unfinished phrases and their word counts
   rec.lang = lang; rec.continuous = true; rec.interimResults = true;
   if (local) rec.processLocally = true;
   rec.onstart = function () { status('Listening'); };
   rec.onresult = function (e) {
     partial = '';
     for (var i = e.resultIndex; i < e.results.length; i++) {
-      var text = e.results[i][0].transcript;
-      if (e.results[i].isFinal) addFinal(text); else partial += text;
+      var words = e.results[i][0].transcript.trim().split(/\s+/);
+      rec.latest.set(i, words.length);
+      var text = words.slice(gone[i] || 0).join(' ');
+      if (e.results[i].isFinal) { addFinal(text); rec.latest.delete(i); delete gone[i]; } else partial += ' ' + text;
     }
     partial = partial.trim();
     send();
@@ -136,16 +180,17 @@ if (!secret) { secret = newSecret(); save('secret', secret); }
 $('url').value = new URL('display.html', location.href).href + '#k=' + secret;
 $('preview').src = 'display.html?bg=black#k=' + secret;
 openRelay(secret, null, function (ok) { $('link').textContent = ok ? 'Connected' : 'Disconnected. Retrying.'; })
-  .then(function (r) { relay = r; setInterval(send, 3000); });
+  .then(function (r) { relay = r; setInterval(send, 3000); setInterval(expire, 250); });
 
 $('start').onclick = function () { wanted ? stop() : start(); };
 $('visible').onclick = function () {
   visible = !visible;
+  forget();
   this.textContent = visible ? 'Hide captions' : 'Show captions';
   this.className = visible ? '' : 'on';
   send();
 };
-$('clear').onclick = function () { finals = []; partial = ''; if (wanted) start(); else send(); };
+$('clear').onclick = function () { forget(); if (wanted) start(); else send(); };
 $('demo').onclick = function () { addFinal('This is test text so you can check the size and position on your screen.'); send(); };
 $('copy').onclick = function () { $('url').select(); navigator.clipboard.writeText($('url').value); };
 $('newlink').onclick = function () {
@@ -158,6 +203,13 @@ $('newlink').onclick = function () {
   if (old !== null && id !== 'device') { if (box) el.checked = old === '1'; else el.value = old; }
   el.onchange = function () { save(id, box ? (el.checked ? '1' : '0') : el.value); if (wanted) start(); };
 });
+['size', 'font', 'hold', 'casing', 'bar', 'position'].forEach(function (id) {
+  var el = $(id), old = load(id);
+  var box = el.type === 'checkbox';
+  if (old !== null) { if (box) el.checked = old === '1'; else el.value = old; }
+  el.oninput = function () { save(id, box ? (el.checked ? '1' : '0') : el.value); $('sizeOut').textContent = $('size').value; send(); };
+});
+$('sizeOut').textContent = $('size').value;
 $('fixes').value = load('fixes') || '';
 $('fixes').oninput = function () { save('fixes', this.value); };
 if (navigator.mediaDevices) listDevices();
