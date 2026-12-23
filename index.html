@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live captions</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#16181d;color:#eee;max-width:760px;margin:24px auto;padding:0 16px}
+  button,select,input[type=text],textarea{font-size:16px;padding:10px 14px;border-radius:8px;border:1px solid #555;background:#2a2e37;color:#eee;margin:0 8px 8px 0;box-sizing:border-box;max-width:100%}
+  input[type=text],textarea{width:100%}
+  button.on{background:#a33}
+  iframe{width:100%;aspect-ratio:16/9;border:1px solid #555;background:#000}
+  #status,#link{color:#8d8}
+</style></head><body>
+<h1>Live captions</h1>
+<p>Microphone: <span id="status">Stopped</span><br>Screen connection: <span id="link">Connecting</span></p>
+<p><button id="start">Start listening</button><button id="visible">Hide captions</button><button id="clear">Clear</button><button id="demo">Send test text</button></p>
+<p><label>Audio input<br><select id="device"><option value="">Computer's default</option></select></label></p>
+<p><label>Language<br><select id="lang"><option value="en-AU">English (Australia)</option><option value="en-NZ">English (New Zealand)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option></select></label></p>
+<p><label><input type="checkbox" id="local"> Keep audio on this computer (needs a recent Chrome or Edge; downloads a language pack once)</label></p>
+<h3>Screen link for ProPresenter</h3>
+<input type="text" id="url" readonly>
+<p><button id="copy">Copy link</button><button id="newlink">Make a new link</button></p>
+<h3>Preview</h3>
+<iframe id="preview" title="Preview"></iframe>
+<h3>Word fixes</h3>
+<p>One per line, for example: <code>pro presenter =&gt; ProPresenter</code></p>
+<textarea id="fixes" rows="5"></textarea>
+<script src="relay.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+var finals = [], partial = '', visible = true, relay;
+var wanted = false, rec = null, track = null, session = 0, retry;
+
+function fix(text) {
+  $('fixes').value.split('\n').forEach(function (line) {
+    var parts = line.split('=>');
+    if (parts.length !== 2 || !parts[0].trim()) return;
+    var wrong = parts[0].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    text = text.replace(new RegExp('(^|[^\\p{L}\\p{N}])' + wrong + '(?![\\p{L}\\p{N}])', 'giu'),
+      function (m, before) { return before + parts[1].trim(); });
+  });
+  return text;
+}
+function send() {
+  if (relay) relay.send({ time: Date.now(), visible: visible, text: fix(finals.concat(partial || []).join(' ')).slice(-600) });
+}
+function addFinal(text) { if (text.trim()) finals = finals.concat(text.trim()).slice(-8); }
+
+function status(message) { $('status').textContent = message; }
+function button() {
+  $('start').textContent = wanted ? 'Stop listening' : 'Start listening';
+  $('start').className = wanted ? 'on' : '';
+}
+
+function stop(message) {
+  wanted = false; session++; clearTimeout(retry);
+  if (rec) { rec.onresult = rec.onend = rec.onerror = null; rec.abort(); rec = null; }
+  if (track) { track.stop(); track = null; }
+  addFinal(partial); partial = ''; send();
+  status(message || 'Stopped'); button();
+}
+
+async function listDevices() {
+  var all = await navigator.mediaDevices.enumerateDevices();
+  var inputs = all.filter(function (d) { return d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default'; });
+  var keep = $('device').value || load('device') || '';
+  $('device').length = 1;
+  inputs.forEach(function (d, i) { $('device').add(new Option(d.label || 'Input ' + (i + 1), d.deviceId)); });
+  $('device').value = inputs.some(function (d) { return d.deviceId === keep; }) ? keep : '';
+}
+
+async function start() {
+  if (!SR) return status('This browser cannot do speech recognition. Use Google Chrome on a computer.');
+  stop(); wanted = true; button(); status('Starting');
+  var mine = session, lang = $('lang').value, local = $('local').checked;
+  try {
+    if (local) {
+      var options = { langs: [lang], processLocally: true };
+      if (!SR.available) throw new Error('This browser cannot keep audio on this computer. Untick that box.');
+      var state = await SR.available(options);
+      if (state !== 'available') {
+        status('Downloading language pack');
+        if (state === 'unavailable' || !(await SR.install(options))) throw new Error('No on-computer pack for this language. Untick that box.');
+      }
+    }
+    var id = $('device').value;
+    var media = await navigator.mediaDevices.getUserMedia({ audio: {
+      deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+    if (mine !== session) return media.getTracks().forEach(function (t) { t.stop(); });
+    track = media.getAudioTracks()[0];
+    track.onended = function () { stop('Audio input disconnected. Press Start again.'); };
+    await listDevices();
+    if (mine === session) listen(lang, local);
+  } catch (e) {
+    if (mine === session) stop('Could not start: ' + e.message);
+  }
+}
+
+function listen(lang, local) {
+  if (!wanted) return;
+  var failed = false;
+  rec = new SR();
+  rec.lang = lang; rec.continuous = true; rec.interimResults = true;
+  if (local) rec.processLocally = true;
+  rec.onstart = function () { status('Listening'); };
+  rec.onresult = function (e) {
+    partial = '';
+    for (var i = e.resultIndex; i < e.results.length; i++) {
+      var text = e.results[i][0].transcript;
+      if (e.results[i].isFinal) addFinal(text); else partial += text;
+    }
+    partial = partial.trim();
+    send();
+  };
+  rec.onerror = function (e) {
+    if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].indexOf(e.error) >= 0)
+      return stop('Stopped: ' + e.error + '. Check microphone permission and settings.');
+    if (e.error !== 'no-speech') { failed = true; status('Problem: ' + e.error + '. Retrying.'); }
+  };
+  // Browsers end a session every so often, so start the next one straight away.
+  rec.onend = function () {
+    addFinal(partial); partial = ''; send();
+    retry = setTimeout(function () { listen(lang, local); }, failed ? 2000 : 100);
+  };
+  try { rec.start(track); } catch (e) {
+    try { rec.start(); } catch (e2) { stop('Could not start: ' + e2.message); }
+  }
+}
+
+function newSecret() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+var secret = load('secret');
+if (!secret) { secret = newSecret(); save('secret', secret); }
+$('url').value = new URL('display.html', location.href).href + '#k=' + secret;
+$('preview').src = 'display.html?bg=black#k=' + secret;
+openRelay(secret, null, function (ok) { $('link').textContent = ok ? 'Connected' : 'Disconnected. Retrying.'; })
+  .then(function (r) { relay = r; setInterval(send, 3000); });
+
+$('start').onclick = function () { wanted ? stop() : start(); };
+$('visible').onclick = function () {
+  visible = !visible;
+  this.textContent = visible ? 'Hide captions' : 'Show captions';
+  this.className = visible ? '' : 'on';
+  send();
+};
+$('clear').onclick = function () { finals = []; partial = ''; if (wanted) start(); else send(); };
+$('demo').onclick = function () { addFinal('This is test text so you can check the size and position on your screen.'); send(); };
+$('copy').onclick = function () { $('url').select(); navigator.clipboard.writeText($('url').value); };
+$('newlink').onclick = function () {
+  if (confirm('The old link will stop working and ProPresenter will need the new one. Continue?')) {
+    save('secret', newSecret()); location.reload();
+  }
+};
+['device', 'lang', 'local'].forEach(function (id) {
+  var el = $(id), box = el.type === 'checkbox', old = load(id);
+  if (old !== null && id !== 'device') { if (box) el.checked = old === '1'; else el.value = old; }
+  el.onchange = function () { save(id, box ? (el.checked ? '1' : '0') : el.value); if (wanted) start(); };
+});
+$('fixes').value = load('fixes') || '';
+$('fixes').oninput = function () { save('fixes', this.value); };
+if (navigator.mediaDevices) listDevices();
+</script></body></html>
