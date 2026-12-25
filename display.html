@@ -7,7 +7,7 @@
   #text{font-family:Helvetica,Arial,sans-serif;font-weight:700;text-shadow:0 0 .12em #000,0 .06em .12em #000;overflow-wrap:break-word}
 </style></head><body>
 <div id="box"><div id="view"><div id="text"></div></div></div>
-<script src="relay.js?v=0.1.5"></script>
+<script src="relay.js?v=0.1.6"></script>
 <script>
 // Options go in the address, e.g. display.html?lines=3&size=8&bg=black
 var q = new URLSearchParams(location.search);
@@ -33,6 +33,7 @@ function show(s){
   if (!q.get('font') && s.font) text.style.fontFamily = '"' + s.font + '", sans-serif';
   if (s.hold >= 0) hold = s.hold;
   if (!q.get('align') && s.align) text.style.textAlign = s.align;
+  if (!q.get('color') && s.color) text.style.color = s.color;
   box.style.background = s.bar ? 'rgba(0,0,0,.8)' : 'transparent';
   box.style.top = s.position === 'top' ? '5vh' : 'auto';
   box.style.bottom = s.position === 'top' ? 'auto' : '5vh';
@@ -47,7 +48,7 @@ function show(s){
   box.style.opacity = s.visible && s.text && !box.dataset.faded ? 1 : 0;
   // Preview only: show sample text in silence, so setting changes can be seen.
   if (q.get('sample') && (!s.text || box.dataset.faded)) {
-    text.textContent = 'Sample text from screen page v0.1.5.';
+    text.textContent = 'Sample text from screen page v0.1.6.';
     last = '';
     box.style.opacity = 1;
   }

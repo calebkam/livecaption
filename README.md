@@ -1,4 +1,4 @@
-# Live captions for ProPresenter (web version) v0.1.5
+# Live Captions for ProPresenter (web version) v0.1.6
 
 Captions using the speech recognition built into Chrome. No AI credits, no
 accounts, no API keys, nothing to install.
@@ -24,12 +24,12 @@ Full step-by-step instructions are at the bottom of the operator page.
 Keep the operator page open and visible (not minimised) during the service.
 
 ## Text settings
-Font size, font, text timeout, capitals, the black bar, alignment and top or bottom position are set on the operator page and apply live.
+Font size, text colour, font, text timeout, capitals, the black bar, alignment and top or bottom position are set on the operator page and apply live.
 Text that has left the screen (timeout, Hide or Clear) is deleted and not shown again.
 The font must be installed on the ProPresenter computer.
 
 ## Screen options
-To override a setting for one screen, add it before the `#`, for example `display.html?v=0.1.5&lines=3&size=6#k=...`
+To override a setting for one screen, add it before the `#`, for example `display.html?v=0.1.6&lines=3&size=6#k=...`
 
 | Option | Meaning | Default |
 |---|---|---|
