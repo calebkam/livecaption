@@ -23,10 +23,10 @@
   iframe{width:100%;aspect-ratio:16/9;border:1px solid #555;background:#000;display:block}
   details>summary{cursor:pointer;font-weight:600}
   #status,#link{color:#8d8}
-  .chip{display:inline-block;vertical-align:middle;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid #555;background:#2a2e37;color:#bbb}
+  .chip{display:inline-block;vertical-align:middle;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid #555;background:#2a2e37;color:#bbb;text-decoration:none}
   small{color:#aaa}
 </style></head><body>
-<h1>Live Captions <span class="chip">v0.1.6</span></h1>
+<h1>Live Captions <a class="chip" href="changelog.html" target="_blank" title="What's changed">v0.1.7 · Changelog</a></h1>
 <button id="start">Start listening</button>
 <div class="row"><button id="visible">Hide captions</button><button id="clear">Clear</button><button id="demo">Send test text</button>
 <span>Microphone: <span id="status">Stopped</span> · Screen connection: <span id="link">Connecting</span></span></div>
@@ -41,7 +41,7 @@
     <label class="wide">Font size: <output id="sizeOut"></output><input type="range" id="size" min="3" max="15" step="0.5" value="7"></label>
     <div class="wide">Text colour<div class="swatches"><button type="button" class="swatch" style="background:#ffffff" data-colour="#ffffff" title="White" aria-label="White"></button><button type="button" class="swatch" style="background:#ffff00" data-colour="#ffff00" title="Yellow" aria-label="Yellow"></button><button type="button" class="swatch" style="background:#32ff32" data-colour="#32ff32" title="Lime green" aria-label="Lime green"></button><button type="button" class="swatch" style="background:#00ffff" data-colour="#00ffff" title="Cyan" aria-label="Cyan"></button><button type="button" class="swatch" style="background:#ff33ff" data-colour="#ff33ff" title="Magenta" aria-label="Magenta"></button><button type="button" class="swatch" style="background:#ffa500" data-colour="#ffa500" title="Orange" aria-label="Orange"></button><input type="color" id="color" value="#ffffff" title="Custom colour" aria-label="Custom colour"></div></div>
     <label>Font<select id="font">
-  <option>Helvetica</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Georgia</option><option>Times New Roman</option><option>Impact</option>
+  <option>Helvetica</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Georgia</option><option>Times New Roman</option><option>Impact</option><option>OpenDyslexic</option>
 </select></label>
     <label>Capitals<select id="casing">
   <option value="sentence">Sentence case</option><option value="heard">As the browser hears it</option><option value="upper">ALL CAPITALS</option><option value="lower">all lower case</option><option value="title">Capitalise Every Word</option>
@@ -82,7 +82,7 @@
   <li><b>Made a new link:</b> replace the URL in the Prop.</li>
 </ul>
 </details>
-<script src="relay.js?v=0.1.6"></script>
+<script src="relay.js?v=0.1.7"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -224,8 +224,8 @@ function newSecret() {
 }
 var secret = load('secret');
 if (!secret) { secret = newSecret(); save('secret', secret); }
-$('url').value = new URL('display.html?v=0.1.6', location.href).href + '#k=' + secret;
-$('preview').src = 'display.html?v=0.1.6&bg=%23456&sample=1#k=' + secret;
+$('url').value = new URL('display.html?v=0.1.7', location.href).href + '#k=' + secret;
+$('preview').src = 'display.html?v=0.1.7&bg=%23456&sample=1#k=' + secret;
 openRelay(secret, null, function (ok) { $('link').textContent = ok ? 'Connected' : 'Disconnected. Retrying.'; })
   .then(function (r) { relay = r; setInterval(send, 3000); setInterval(expire, 250); });
 
